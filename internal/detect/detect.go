@@ -46,8 +46,10 @@ func Detect(dir string) []Stack {
 	return found
 }
 
-// Markers returns the marker files that identify a stack (for docs/help).
-func Markers(s Stack) []string { return markers[s] }
+// Markers returns a copy of the marker files that identify a stack (for docs/help).
+// A copy is returned so callers cannot mutate the shared table that concurrent
+// Detect calls read.
+func Markers(s Stack) []string { return append([]string(nil), markers[s]...) }
 
 func fileExists(p string) bool {
 	info, err := os.Stat(p)

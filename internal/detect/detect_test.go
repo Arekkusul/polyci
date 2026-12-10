@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sync"
 	"testing"
 )
 
@@ -59,5 +60,39 @@ func TestDetectIgnoresDirectoryNamedLikeMarker(t *testing.T) {
 	}
 	if got := Detect(dir); len(got) != 0 {
 		t.Errorf("directory marker should not count: got %v", got)
+	}
+}
+
+func TestMarkersReturnsDefensiveCopy(t *testing.T) {
+	got := Markers(CMake)
+	got[0] = "tampered"
+	if again := Markers(CMake); again[0] != "CMakeLists.txt" {
+		t.Errorf("mutating Markers result leaked into package state: %v", again)
+	}
+}
+
+func TestDetectConcurrentIsConsistent(t *testing.T) {
+	dir := t.TempDir()
+	touch(t, dir, "CMakeLists.txt")
+	touch(t, dir, "go.mod")
+	want := []Stack{Go, CMake}
+
+	var wg sync.WaitGroup
+	errs := make(chan string, 64)
+	for i := 0; i < 64; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if got := Detect(dir); !reflect.DeepEqual(got, want) {
+				errs <- "unexpected stacks"
+			}
+			m := Markers(CMake)
+			m[0] = "tampered" // must not affect other goroutines
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	if len(errs) > 0 {
+		t.Errorf("%d concurrent Detect calls returned inconsistent stacks", len(errs))
 	}
 }
