@@ -31,6 +31,16 @@ func TestWorkflowSwiftUsesMacRunner(t *testing.T) {
 	}
 }
 
+func TestWorkflowNodeAddsNpmCi(t *testing.T) {
+	yml := workflowYAML([]detect.Stack{detect.Node})
+	if !strings.Contains(yml, "setup-node@v4") {
+		t.Errorf("node workflow missing setup-node:\n%s", yml)
+	}
+	if !strings.Contains(yml, "npm ci") {
+		t.Errorf("node workflow missing npm ci:\n%s", yml)
+	}
+}
+
 func TestWorkflowRustAddsComponents(t *testing.T) {
 	yml := workflowYAML([]detect.Stack{detect.Rust})
 	if !strings.Contains(yml, "rustup component add clippy rustfmt") {

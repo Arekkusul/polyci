@@ -42,6 +42,7 @@ func workflowYAML(stacks []detect.Stack) string {
 		b.WriteString("      - uses: actions/setup-node@v4\n")
 		b.WriteString("        with:\n")
 		b.WriteString("          node-version: \"20\"\n")
+		b.WriteString("      - run: npm ci\n")
 	}
 	if has[detect.Rust] {
 		b.WriteString("      - run: rustup component add clippy rustfmt\n")
