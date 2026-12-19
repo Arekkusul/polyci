@@ -44,6 +44,12 @@ func TestRustPipeline(t *testing.T) {
 	if got := strings.Join(names(steps), ","); got != "fmt,clippy,build,test" {
 		t.Errorf("rust steps = %s", got)
 	}
+	// cargo fmt without --all works for both single crates and workspace sub-crates;
+	// --all would fail when the detected Cargo.toml is a sub-crate not listed in the
+	// workspace root's members (cargo metadata error about workspace membership).
+	if c := joinCmd(steps, "fmt"); c != "cargo fmt -- --check" {
+		t.Errorf("fmt cmd = %q (expected \"cargo fmt -- --check\")", c)
+	}
 }
 
 func TestPythonUsesVenvAndRuffWhenConfigured(t *testing.T) {

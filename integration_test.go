@@ -74,7 +74,7 @@ func TestFixtureRustRepo(t *testing.T) {
 		t.Fatalf("stacks = %v, want %v", stacks, want)
 	}
 	want := []string{
-		"fmt: cargo fmt --all -- --check",
+		"fmt: cargo fmt -- --check",
 		"clippy: cargo clippy --all-targets -- -D warnings",
 		"build: cargo build",
 		"test: cargo test",
