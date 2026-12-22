@@ -35,7 +35,7 @@ Detection is by marker file; a repo can match more than one (polyglot repos run 
 
 | Stack | Marker | Default gates |
 |---|---|---|
-| Go | `go.mod` | `gofmt -l .` · `go vet ./...` · `go build ./...` · `go test ./...` |
+| Go | `go.mod` | `gofmt -l` (in a git checkout: every file git does not ignore) · `go vet ./...` · `go build ./...` · `go test ./...` |
 | Rust | `Cargo.toml` | `cargo fmt --check` · `cargo clippy -D warnings` · `cargo build` · `cargo test` |
 | Python | `pyproject.toml` … | `ruff check .`¹ · `mypy <pkg>`² · `pytest` (via the project's venv if present) |
 | Node | `package.json` | `npm ci`/`install` · the `lint`/`typecheck`/`build`/`test` scripts you define |
@@ -62,7 +62,7 @@ Drop a `.polyci.json` in the repo root to absorb quirks without changing the too
 ```
 
 - **env** — extra environment for every step (e.g. this Mac's pyexpat workaround).
-- **python_bin** — interpreter for the Python gates (default: `.venv/bin/python` if it exists, else `python3`).
+- **python_bin** — interpreter for the Python gates (default: `.venv/bin/python` or `venv/bin/python` if one exists, else `python3`).
 - **mypy_target** — enable mypy against this path.
 - **skip / only** — drop or restrict steps by name (also available as `--skip` / `--only`).
 - **override** — replace a step's command (e.g. Swift's executable test target).

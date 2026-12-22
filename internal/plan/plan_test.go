@@ -2,6 +2,7 @@ package plan
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -129,5 +130,62 @@ func TestPolyglotConcatenates(t *testing.T) {
 	steps := Build(t.TempDir(), []detect.Stack{detect.Go, detect.Swift}, config.Config{})
 	if got := strings.Join(names(steps), ","); got != "gofmt,vet,build,test,build" {
 		t.Errorf("polyglot steps = %s", got)
+	}
+}
+
+// In a git checkout only tracked files are the project: a gitignored scratch tree full of other
+// people's Go (vendored clones, generated rigs) must not fail the format gate.
+func TestGofmtChecksOnlyTrackedFilesInAGitCheckout(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not available")
+	}
+	dir := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "user.name=t", "-c", "user.email=t@t"}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v: %s", args, err, out)
+		}
+	}
+	unformatted := []byte("package x\nfunc  F( ) {}\n")
+	os.WriteFile(filepath.Join(dir, "ok.go"), []byte("package x\n"), 0o644)
+	os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("scratch/\n"), 0o644)
+	os.MkdirAll(filepath.Join(dir, "scratch"), 0o755)
+	os.WriteFile(filepath.Join(dir, "scratch", "bad.go"), unformatted, 0o644)
+	git("init", "-q")
+	git("add", "-A")
+	git("commit", "-q", "-m", "init")
+
+	gofmtOutput := func() string {
+		t.Helper()
+		step := Build(dir, []detect.Stack{detect.Go}, config.Config{})[0]
+		if step.Name != "gofmt" || !step.FailOnOutput {
+			t.Fatalf("first Go step must be a fail-on-output gofmt; got %+v", step)
+		}
+		cmd := exec.Command(step.Command[0], step.Command[1:]...)
+		cmd.Dir = dir
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("%v: %v", step.Command, err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	if out := gofmtOutput(); out != "" {
+		t.Errorf("an ignored file must not be reported; got %q", out)
+	}
+	os.WriteFile(filepath.Join(dir, "tracked.go"), unformatted, 0o644)
+	git("add", "tracked.go")
+	if out := gofmtOutput(); out != "tracked.go" {
+		t.Errorf("a tracked unformatted file must be reported; got %q", out)
+	}
+}
+
+func TestPythonUsesAVenvNamedVenv(t *testing.T) {
+	dir := t.TempDir()
+	os.MkdirAll(filepath.Join(dir, "venv", "bin"), 0o755)
+	os.WriteFile(filepath.Join(dir, "venv", "bin", "python"), []byte("x"), 0o755)
+	steps := Build(dir, []detect.Stack{detect.Python}, config.Config{})
+	if c := joinCmd(steps, "pytest"); c != "venv/bin/python -m pytest" {
+		t.Errorf("pytest cmd = %q (a project's own venv/ holds its test dependencies)", c)
 	}
 }

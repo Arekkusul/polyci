@@ -34,7 +34,7 @@ func defaults(dir string, s detect.Stack, cfg config.Config) []Step {
 	switch s {
 	case detect.Go:
 		return []Step{
-			{Name: "gofmt", Command: []string{"gofmt", "-l", "."}, FailOnOutput: true},
+			{Name: "gofmt", Command: gofmtCommand(dir), FailOnOutput: true},
 			{Name: "vet", Command: []string{"go", "vet", "./..."}},
 			{Name: "build", Command: []string{"go", "build", "./..."}},
 			{Name: "test", Command: []string{"go", "test", "./..."}},
@@ -62,13 +62,24 @@ func defaults(dir string, s detect.Stack, cfg config.Config) []Step {
 	return nil
 }
 
+// gofmtCommand lists unformatted Go files. In a git checkout it looks at tracked and new files but not ignored ones, so a
+// gitignored tree of someone else's Go does not fail the gate; elsewhere it walks the directory.
+func gofmtCommand(dir string) []string {
+	if _, err := os.Stat(filepath.Join(dir, ".git")); err != nil {
+		return []string{"gofmt", "-l", "."}
+	}
+	return []string{"sh", "-c", "git ls-files -z --cached --others --exclude-standard -- '*.go' | xargs -0 gofmt -l"}
+}
+
 func pythonSteps(dir string, cfg config.Config) []Step {
 	interp := cfg.PythonBin
 	if interp == "" {
-		if fileExists(filepath.Join(dir, ".venv", "bin", "python")) {
-			interp = ".venv/bin/python"
-		} else {
-			interp = "python3"
+		interp = "python3"
+		for _, venv := range []string{".venv", "venv"} {
+			if fileExists(filepath.Join(dir, venv, "bin", "python")) {
+				interp = venv + "/bin/python"
+				break
+			}
 		}
 	}
 	pyproject := readFile(filepath.Join(dir, "pyproject.toml"))
