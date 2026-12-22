@@ -4,8 +4,7 @@
 
 **One CI gate for every stack.** A single, zero-dependency Go binary that detects a project's
 language(s) and runs the right checks — `fmt → lint → typecheck → build → test` — the same way
-locally and in CI. Instead of hand-writing a bespoke `ci.yml` per repo, point polyci at any repo
-and it does the correct thing.
+locally and in CI. Instead of hand-writing a bespoke `ci.yml` per repo, point polyci at the repo.
 
 Built to run uniformly across a polyglot set of projects (Python, Go, Rust, Swift, C++, Node).
 
@@ -36,18 +35,19 @@ Detection is by marker file; a repo can match more than one (polyglot repos run 
 | Stack | Marker | Default gates |
 |---|---|---|
 | Go | `go.mod` | `gofmt -l` (in a git checkout: every file git does not ignore) · `go vet ./...` · `go build ./...` · `go test ./...` |
-| Rust | `Cargo.toml` | `cargo fmt --check` · `cargo clippy -D warnings` · `cargo build` · `cargo test` |
-| Python | `pyproject.toml` … | `ruff check .`¹ · `mypy <pkg>`² · `pytest` (via the project's venv if present) |
+| Rust | `Cargo.toml` | `cargo fmt --all -- --check` · `cargo clippy --all-targets -- -D warnings` · `cargo build` · `cargo test` |
+| Python | `pyproject.toml`, `setup.py`, `setup.cfg` or `requirements.txt` | `ruff check .`¹ · `mypy <pkg>`² · `pytest` (via the project's venv if present) |
 | Node | `package.json` | `npm ci`/`install` · the `lint`/`typecheck`/`build`/`test` scripts you define |
 | Swift | `Package.swift` | `swift build` (add your test command via `.polyci.json`) |
-| C++ | `CMakeLists.txt` | `cmake -S . -B build` · `cmake --build build` · `ctest` |
+| C++ | `CMakeLists.txt` | `cmake -S . -B build` · `cmake --build build` · `ctest --test-dir build --output-on-failure` |
 
 ¹ only when `pyproject.toml` has a `[tool.ruff]` section.
-² only when `[tool.mypy]` is present (target auto-detected: the first package dir with `__init__.py`) or a `mypy_target` is set in config.
+² only when `[tool.mypy]` is present (target auto-detected: the first package dir with `__init__.py`, else `.`) or a `mypy_target` is set in config.
 
 ## Per-project tweaks — `.polyci.json` (optional)
 
-Drop a `.polyci.json` in the repo root to absorb quirks without changing the tool:
+Drop a `.polyci.json` in the repo root to absorb quirks without changing the tool. The example
+shows every key at once; as written, `only` would leave no step in a repo without a `test` step:
 
 ```json
 {
