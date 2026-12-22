@@ -41,7 +41,7 @@ func defaults(dir string, s detect.Stack, cfg config.Config) []Step {
 		}
 	case detect.Rust:
 		return []Step{
-			{Name: "fmt", Command: []string{"cargo", "fmt", "--", "--check"}},
+			{Name: "fmt", Command: []string{"cargo", "fmt", "--all", "--", "--check"}},
 			{Name: "clippy", Command: []string{"cargo", "clippy", "--all-targets", "--", "-D", "warnings"}},
 			{Name: "build", Command: []string{"cargo", "build"}},
 			{Name: "test", Command: []string{"cargo", "test"}},
