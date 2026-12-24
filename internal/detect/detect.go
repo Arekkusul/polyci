@@ -32,7 +32,7 @@ var markers = map[Stack][]string{
 	CMake:  {"CMakeLists.txt"},
 }
 
-// Detect returns the stacks found directly in dir, in a stable order.
+// Detect returns the stacks found in dir (recursively), in a stable order.
 func Detect(dir string) []Stack {
 	var found []Stack
 	for _, s := range order {
@@ -42,8 +42,34 @@ func Detect(dir string) []Stack {
 				break
 			}
 		}
+		if !contains(found, s) {
+			_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
+				if err != nil {
+					return nil
+				}
+				if d.IsDir() {
+					return nil
+				}
+				for _, m := range markers[s] {
+					if filepath.Base(path) == m {
+						found = append(found, s)
+						return filepath.SkipDir
+					}
+				}
+				return nil
+			})
+		}
 	}
 	return found
+}
+
+func contains(a []Stack, s Stack) bool {
+	for _, v := range a {
+		if v == s {
+			return true
+		}
+	}
+	return false
 }
 
 // Markers returns a copy of the marker files that identify a stack (for docs/help).
