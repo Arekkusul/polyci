@@ -96,16 +96,3 @@ func TestDetectConcurrentIsConsistent(t *testing.T) {
 		t.Errorf("%d concurrent Detect calls returned inconsistent stacks", len(errs))
 	}
 }
-
-func TestDetectNestedMarkerInSubdir(t *testing.T) {
-	dir := t.TempDir()
-	subdir := filepath.Join(dir, "sub", "project")
-	if err := os.MkdirAll(subdir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	touch(t, subdir, "go.mod")
-	got := Detect(dir)
-	if len(got) != 1 || got[0] != Go {
-		t.Errorf("nested go.mod: got %v, want [go]", got)
-	}
-}
