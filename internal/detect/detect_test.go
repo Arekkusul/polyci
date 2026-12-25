@@ -96,3 +96,19 @@ func TestDetectConcurrentIsConsistent(t *testing.T) {
 		t.Errorf("%d concurrent Detect calls returned inconsistent stacks", len(errs))
 	}
 }
+
+// Detection is deliberately non-recursive: a marker inside a dependency or
+// virtualenv directory must not add a stack to the project that contains it.
+func TestDetectIgnoresMarkersInSubdirectories(t *testing.T) {
+	dir := t.TempDir()
+	touch(t, dir, "pyproject.toml")
+	nested := filepath.Join(dir, "node_modules", "dep")
+	if err := os.MkdirAll(nested, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	touch(t, nested, "package.json")
+	got := Detect(dir)
+	if len(got) != 1 || got[0] != Python {
+		t.Errorf("nested package.json: got %v, want [python]", got)
+	}
+}
